@@ -125,8 +125,8 @@ jobs:
         run: |
           mkdir -p dist
 
-          tar -C target/aarch64-apple-darwin/release -czf "dist/kart-rs-${GITHUB_REF_NAME}-aarch64-apple-darwin.tar.gz" kart-rs
-          tar -C target/x86_64-apple-darwin/release -czf "dist/kart-rs-${GITHUB_REF_NAME}-x86_64-apple-darwin.tar.gz" kart-rs
+          tar -C target/aarch64-apple-darwin/release -czf "dist/kart-rs-aarch64-apple-darwin.tar.gz" kart-rs
+          tar -C target/x86_64-apple-darwin/release -czf "dist/kart-rs-x86_64-apple-darwin.tar.gz" kart-rs
 
           cd dist
           sha256sum *.tar.gz > SHA256SUMS
@@ -136,12 +136,22 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            ### macOS Gatekeeper Note
-            Because these binaries are not notarized by Apple, macOS will quarantine them when downloaded via a browser. After extracting, remove the quarantine attribute before running:
+            ### Quick Download (macOS)
+            Download and extract the binary for your Mac's architecture (avoids browser Gatekeeper quarantine):
+            ```sh
+            curl -fsSL "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
+            ```
+            Or always grab the latest release:
+            ```sh
+            curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
+            ```
+
+            ### macOS Gatekeeper Note (Browser Downloads)
+            Because these binaries are not notarized by Apple, macOS will quarantine them if downloaded via a browser. After extracting, remove the quarantine attribute before running:
             ```sh
             xattr -d com.apple.quarantine ./kart-rs
             ```
           files: |
-            dist/kart-rs-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
-            dist/kart-rs-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
+            dist/kart-rs-aarch64-apple-darwin.tar.gz
+            dist/kart-rs-x86_64-apple-darwin.tar.gz
             dist/SHA256SUMS
