@@ -3,7 +3,7 @@ name: CI & Release
 on:
   push:
     branches:
-      - '**'
+      - main
     tags:
       - 'v*'
   pull_request:
@@ -19,8 +19,9 @@ jobs:
     runs-on: kart-rs-runner
     container: rust:bookworm
     if: >
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      !startsWith(github.ref, 'refs/tags/v') &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
 
     steps:
       - name: Checkout repository
@@ -45,12 +46,12 @@ jobs:
 
   release:
     name: Build & Release (macOS)
-    needs: test
     runs-on: kart-rs-runner
     container: rust:bookworm
     if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
+      checks: read
 
     steps:
       - name: Checkout repository
@@ -58,12 +59,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify tag is on main branch
+      - name: Verify tag is on main branch and tests passed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch origin main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
             echo "Error: Tag ${GITHUB_REF_NAME} is not an ancestor of main"
+            exit 1
+          fi
+
+          RESPONSE=$(curl -fsSL \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=Test&status=completed")
+
+          if ! echo "$RESPONSE" | grep -q '"conclusion"[[:space:]]*:[[:space:]]*"success"'; then
+            echo "Error: No successful 'Test' check-run found for commit ${GITHUB_SHA}"
             exit 1
           fi
 
