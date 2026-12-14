@@ -135,6 +135,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          body: |
+            ### macOS Gatekeeper Note
+            Because these binaries are not notarized by Apple, macOS will quarantine them when downloaded via a browser. After extracting, remove the quarantine attribute before running:
+            ```sh
+            xattr -d com.apple.quarantine ./kart-rs
+            ```
           files: |
             dist/kart-rs-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
             dist/kart-rs-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
