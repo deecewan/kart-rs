@@ -60,6 +60,7 @@ jobs:
 
       - name: Verify tag is on main branch
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch origin main:refs/remotes/origin/main
           if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
             echo "Error: Tag ${GITHUB_REF_NAME} is not an ancestor of main"
