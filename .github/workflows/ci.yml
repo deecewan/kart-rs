@@ -149,26 +149,50 @@ jobs:
           cd dist
           sha256sum *.tar.gz > SHA256SUMS
 
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -c '
+          import json, os, urllib.request
+          url = f"{os.environ[\"GITHUB_API_URL\"]}/repos/{os.environ[\"GITHUB_REPOSITORY\"]}/releases/generate-notes"
+          req = urllib.request.Request(
+              url,
+              data=json.dumps({"tag_name": os.environ["GITHUB_REF_NAME"]}).encode(),
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ[\"GH_TOKEN\"]}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(req) as resp:
+              data = json.load(resp)
+          with open("dist/RELEASE_NOTES.md", "w") as f:
+              f.write(data["body"].rstrip() + "\n\n")
+          '
+          cat <<'EOF' >> dist/RELEASE_NOTES.md
+          ### Quick Download (macOS)
+          Download and extract the binary for your Mac's architecture (avoids browser Gatekeeper quarantine):
+          ```sh
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
+          ```
+          Or always grab the latest release:
+          ```sh
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
+          ```
+
+          ### macOS Gatekeeper Note (Browser Downloads)
+          Because these binaries are not notarized by Apple, macOS will quarantine them if downloaded via a browser. After extracting, remove the quarantine attribute before running:
+          ```sh
+          xattr -d com.apple.quarantine ./kart-rs
+          ```
+          EOF
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
-          body: |
-            ### Quick Download (macOS)
-            Download and extract the binary for your Mac's architecture (avoids browser Gatekeeper quarantine):
-            ```sh
-            curl -fsSL "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
-            ```
-            Or always grab the latest release:
-            ```sh
-            curl -fsSL "https://github.com/${{ github.repository }}/releases/latest/download/kart-rs-$(uname -m | sed 's/arm64/aarch64/')-apple-darwin.tar.gz" | tar -xz
-            ```
-
-            ### macOS Gatekeeper Note (Browser Downloads)
-            Because these binaries are not notarized by Apple, macOS will quarantine them if downloaded via a browser. After extracting, remove the quarantine attribute before running:
-            ```sh
-            xattr -d com.apple.quarantine ./kart-rs
-            ```
+          body_path: dist/RELEASE_NOTES.md
           files: |
             dist/kart-rs-aarch64-apple-darwin.tar.gz
             dist/kart-rs-x86_64-apple-darwin.tar.gz
