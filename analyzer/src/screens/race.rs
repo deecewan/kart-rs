@@ -69,7 +69,10 @@ lazy_static! {
             ],
         },
         ImageReference {
-            files: vec![load_reference_hash!("race/pos2.png"),],
+            files: vec![
+                load_reference_hash!("race/pos2.png"),
+                load_reference_hash!("race/pos2-alt.png"),
+            ],
         },
         ImageReference {
             files: vec![load_reference_hash!("race/pos3.png"),],
@@ -78,6 +81,7 @@ lazy_static! {
             files: vec![
                 load_reference_hash!("race/pos4.png"),
                 load_reference_hash!("race/pos4-alt.png"),
+                load_reference_hash!("race/pos4-alt2.png"),
             ],
         },
         ImageReference {
@@ -96,6 +100,7 @@ lazy_static! {
             files: vec![
                 load_reference_hash!("race/pos7.png"),
                 load_reference_hash!("race/pos7-alt.png"),
+                load_reference_hash!("race/pos7-alt2.png"),
             ],
         },
         ImageReference {
@@ -640,7 +645,7 @@ fn get_status(frame: &image::DynamicImage, index: usize) -> Status {
 
     let res = hasher::hash_image(image);
 
-    if FINISH_REFERENCE.dist(&res) < 10 {
+    if FINISH_REFERENCE.dist(&res) < 14 {
         Status::Finished
     } else {
         Status::Racing

@@ -6,6 +6,7 @@
       "item": "red-shell"
     },
     "player_two": {
+      "position": 2,
       "item": "red-shell"
     },
     "player_three": {
