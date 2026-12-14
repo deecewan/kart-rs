@@ -208,6 +208,7 @@ lazy_static! {
             files: vec![
                 load_reference_hash!("items/coin.jpg"),
                 load_reference_hash!("items/coin_1.jpg"),
+                load_reference_hash!("items/coin_2.jpg"),
                 load_reference_hash!("items/coin_3.jpg"),
             ],
             threshold: 15,

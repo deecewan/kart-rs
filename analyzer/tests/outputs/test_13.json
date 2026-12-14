@@ -5,7 +5,8 @@
       "position": 3
     },
     "player_two": {
-      "position": 2
+      "position": 2,
+      "item": "coin"
     },
     "player_three": {
       "position": 4,
