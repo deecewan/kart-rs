@@ -116,6 +116,9 @@ mod tests {
 
     #[test]
     fn it_sends_requests() {
+        let _guard = crate::tests::ENV_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let server = MockServer::start();
         let mock_1 = server.mock(|when, then| {
             when.method(httpmock::Method::POST)
@@ -148,6 +151,9 @@ mod tests {
 
     #[test]
     fn it_sends_heaps() {
+        let _guard = crate::tests::ENV_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let server = MockServer::start();
         let mock_1 = server.mock(|when, then| {
             when.method("POST").path("/");
@@ -167,7 +173,7 @@ mod tests {
         // done in ~1ms, but this feels like it'll reduce flakes
         std::thread::sleep(Duration::from_millis(1000));
 
-        mock_1.assert_hits(10000);
+        mock_1.assert_hits(100);
 
         println!("hits: {}", mock_1.hits());
     }

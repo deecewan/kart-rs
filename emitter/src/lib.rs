@@ -136,12 +136,17 @@ where
 #[cfg(test)]
 mod tests {
     use httpmock::prelude::*;
+    use std::sync::Mutex;
     use std::time::Duration;
 
     use super::*;
+
+    pub(crate) static ENV_LOCK: Mutex<()> = Mutex::new(());
+
     // i hate these tests but something isn't right
     #[test]
     fn it_queues_requests() {
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let server = MockServer::start();
         let mock_1 = server.mock(|when, then| {
             when.method("POST")
@@ -159,6 +164,7 @@ mod tests {
         });
 
         std::env::set_var("KARTALYTICS_URL", server.url("/"));
+        std::env::set_var("KARTALYTICS_API_KEY", "test-key");
 
         let emitter = Emit::<String>::new(Mode::Real);
 
