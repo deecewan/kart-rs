@@ -193,9 +193,13 @@ mod tests {
             // emitter.emit("event type", &data);
         }
 
-        // this is much longer than _required_, because everything should be
-        // done in ~20ms, but this feels like it'll reduce flakes
-        std::thread::sleep(Duration::from_millis(10));
+        // Wait for background worker thread + tokio tasks to deliver requests
+        for _ in 0..50 {
+            if mock_1.hits() == 2 && mock_2.hits() == 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
 
         println!("hits: {}", mock_1.hits());
         mock_1.assert_hits(2);
