@@ -70,15 +70,33 @@ jobs:
             exit 1
           fi
 
-          RESPONSE=$(curl -fsSL \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=Test&status=completed")
+          ATTEMPTS=0
+          MAX_ATTEMPTS=60
+          while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ]; do
+            RESPONSE=$(curl -fsSL \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=Test")
 
-          if ! echo "$RESPONSE" | grep -q '"conclusion"[[:space:]]*:[[:space:]]*"success"'; then
-            echo "Error: No successful 'Test' check-run found for commit ${GITHUB_SHA}"
-            exit 1
-          fi
+            if echo "$RESPONSE" | grep -q '"conclusion"[[:space:]]*:[[:space:]]*"success"'; then
+              echo "Verified 'Test' check-run succeeded for commit ${GITHUB_SHA}."
+              break
+            fi
+
+            if echo "$RESPONSE" | grep -Eq '"conclusion"[[:space:]]*:[[:space:]]*"(failure|cancelled|timed_out|action_required)"'; then
+              echo "Error: 'Test' check-run failed for commit ${GITHUB_SHA}"
+              exit 1
+            fi
+
+            ATTEMPTS=$((ATTEMPTS + 1))
+            if [ "$ATTEMPTS" -ge "$MAX_ATTEMPTS" ]; then
+              echo "Error: Timed out waiting for 'Test' check-run to succeed on commit ${GITHUB_SHA}"
+              exit 1
+            fi
+
+            echo "Waiting for 'Test' check-run on commit ${GITHUB_SHA} to complete (attempt ${ATTEMPTS}/${MAX_ATTEMPTS})..."
+            sleep 10
+          done
 
       - name: Install build dependencies
         run: |
