@@ -1,0 +1,98 @@
+name: CI & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-release:
+    name: Test & Release
+    runs-on: kart-rs-runner
+    container: rust:bookworm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            clang \
+            libclang-dev \
+            libv4l-dev \
+            linux-libc-dev \
+            pkg-config \
+            python3-pip \
+            xz-utils
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+      - name: Set up macOS cross-compilation toolchain
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          pip3 install --break-system-packages ziglang cargo-zigbuild
+
+      - name: Cache macOS SDK
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: cache-macos-sdk
+        uses: actions/cache@v4
+        with:
+          path: /opt/macosx-sdk
+          key: macosx-sdk-14.5
+
+      - name: Download and extract macOS SDK
+        if: startsWith(github.ref, 'refs/tags/v') && steps.cache-macos-sdk.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/macosx-sdk
+          curl -fsSL https://github.com/joseluisq/macosx-sdks/releases/download/14.5/MacOSX14.5.sdk.tar.xz \
+            | tar -xJ -C /opt/macosx-sdk
+
+      - name: Cross-compile kart-rs for macOS (Apple Silicon & Intel)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SDKROOT: /opt/macosx-sdk/MacOSX14.5.sdk
+        run: |
+          set -euo pipefail
+          cargo zigbuild --release --bin kart-rs --target aarch64-apple-darwin
+          cargo zigbuild --release --bin kart-rs --target x86_64-apple-darwin
+
+      - name: Package macOS release binaries
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          tar -C target/aarch64-apple-darwin/release -czf "dist/kart-rs-${GITHUB_REF_NAME}-aarch64-apple-darwin.tar.gz" kart-rs
+          tar -C target/x86_64-apple-darwin/release -czf "dist/kart-rs-${GITHUB_REF_NAME}-x86_64-apple-darwin.tar.gz" kart-rs
+
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/kart-rs-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
+            dist/kart-rs-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
+            dist/SHA256SUMS
