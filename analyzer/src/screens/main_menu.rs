@@ -18,7 +18,7 @@ impl Reference for MainMenu {
     }
 
     fn compare(frame: &image::DynamicImage) -> bool {
-        let crop = frame.crop_imm(220, 467, 122, 24);
+        let crop = frame.crop_imm(177, 467, 122, 24);
 
         let check_hash = hasher::hash_image(crop);
         let delta = REFERENCE_HASH.dist(&check_hash);
