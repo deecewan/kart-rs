@@ -153,15 +153,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 -c '
+          python3 - <<'PY'
           import json, os, urllib.request
-          url = f"{os.environ[\"GITHUB_API_URL\"]}/repos/{os.environ[\"GITHUB_REPOSITORY\"]}/releases/generate-notes"
+          url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/releases/generate-notes"
           req = urllib.request.Request(
               url,
               data=json.dumps({"tag_name": os.environ["GITHUB_REF_NAME"]}).encode(),
               headers={
                   "Accept": "application/vnd.github+json",
-                  "Authorization": f"Bearer {os.environ[\"GH_TOKEN\"]}",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
                   "Content-Type": "application/json",
               },
               method="POST",
@@ -170,7 +170,7 @@ jobs:
               data = json.load(resp)
           with open("dist/RELEASE_NOTES.md", "w") as f:
               f.write(data["body"].rstrip() + "\n\n")
-          '
+          PY
           cat <<'EOF' >> dist/RELEASE_NOTES.md
           ### Quick Download (macOS)
           Download and extract the binary for your Mac's architecture (avoids browser Gatekeeper quarantine):
