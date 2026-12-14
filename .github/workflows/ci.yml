@@ -3,7 +3,7 @@ name: CI & Release
 on:
   push:
     branches:
-      - main
+      - '**'
     tags:
       - 'v*'
   pull_request:
@@ -11,13 +11,16 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  test-and-release:
-    name: Test & Release
+  test:
+    name: Test
     runs-on: kart-rs-runner
     container: rust:bookworm
+    if: >
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
 
     steps:
       - name: Checkout repository
@@ -31,9 +34,7 @@ jobs:
             libclang-dev \
             libv4l-dev \
             linux-libc-dev \
-            pkg-config \
-            python3-pip \
-            xz-utils
+            pkg-config
           rm -rf /var/lib/apt/lists/*
 
       - name: Cache Rust dependencies and build artifacts
@@ -42,14 +43,49 @@ jobs:
       - name: Run workspace tests
         run: cargo test --workspace
 
+  release:
+    name: Build & Release (macOS)
+    needs: test
+    runs-on: kart-rs-runner
+    container: rust:bookworm
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on main branch
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "Error: Tag ${GITHUB_REF_NAME} is not an ancestor of main"
+            exit 1
+          fi
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            clang \
+            libclang-dev \
+            pkg-config \
+            python3-pip \
+            xz-utils
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+
       - name: Set up macOS cross-compilation toolchain
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           pip3 install --break-system-packages ziglang cargo-zigbuild
 
       - name: Cache macOS SDK
-        if: startsWith(github.ref, 'refs/tags/v')
         id: cache-macos-sdk
         uses: actions/cache@v4
         with:
@@ -57,7 +93,7 @@ jobs:
           key: macosx-sdk-14.5
 
       - name: Download and extract macOS SDK
-        if: startsWith(github.ref, 'refs/tags/v') && steps.cache-macos-sdk.outputs.cache-hit != 'true'
+        if: steps.cache-macos-sdk.outputs.cache-hit != 'true'
         run: |
           mkdir -p /opt/macosx-sdk
           curl -fsSL -o /tmp/MacOSX14.5.sdk.tar.xz https://github.com/joseluisq/macosx-sdks/releases/download/14.5/MacOSX14.5.sdk.tar.xz
@@ -65,7 +101,6 @@ jobs:
           rm -f /tmp/MacOSX14.5.sdk.tar.xz
 
       - name: Cross-compile kart-rs for macOS (Apple Silicon & Intel)
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           SDKROOT: /opt/macosx-sdk/MacOSX14.5.sdk
         run: |
@@ -73,7 +108,6 @@ jobs:
           cargo zigbuild --release --bin kart-rs --target x86_64-apple-darwin
 
       - name: Package macOS release binaries
-        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           mkdir -p dist
 
@@ -84,7 +118,6 @@ jobs:
           sha256sum *.tar.gz > SHA256SUMS
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
