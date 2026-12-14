@@ -201,7 +201,7 @@ lazy_static! {
                 load_reference_hash!("items/bullet_3.jpg"),
                 load_reference_hash!("items/bullet_4.jpg"),
             ],
-            threshold: 15,
+            threshold: 16,
         },
         ItemReference {
             item: Item::Coin,
@@ -242,12 +242,16 @@ lazy_static! {
             files: vec![
                 load_reference_hash!("items/golden-mushroom.jpg"),
                 load_reference_hash!("items/golden-mushroom_1.jpg"),
-                load_reference_hash!("items/golden-mushroom_2.jpg"),
                 load_reference_hash!("items/golden-mushroom_3.jpg"),
                 load_reference_hash!("items/golden-mushroom_4.jpg"),
                 load_reference_hash!("items/golden-mushroom_5.jpg"),
             ],
             threshold: 14,
+        },
+        ItemReference {
+            item: Item::GoldenMushroom,
+            files: vec![load_reference_hash!("items/golden-mushroom_2.jpg")],
+            threshold: 13,
         },
         ItemReference {
             item: Item::GreenShellDouble,
@@ -281,7 +285,7 @@ lazy_static! {
                 load_reference_hash!("items/green-shell_4.jpg"),
                 load_reference_hash!("items/green-shell_5.jpg"),
             ],
-            threshold: 14,
+            threshold: 13,
         },
         ItemReference {
             item: Item::Horn,

@@ -151,15 +151,15 @@ mod tests {
         let mock_1 = server.mock(|when, then| {
             when.method("POST")
                 .path("/")
-                .body_contains("\"data\": \"First\"")
-                .body_contains("\"event_type\": \"event type\"");
+                .body_includes("\"data\": \"First\"")
+                .body_includes("\"event_type\": \"event type\"");
             then.status(201);
         });
         let mock_2 = server.mock(|when, then| {
             when.method("POST")
                 .path("/")
-                .body_contains("\"data\": \"Second\"")
-                .body_contains("\"event_type\": \"event type\"");
+                .body_includes("\"data\": \"Second\"")
+                .body_includes("\"event_type\": \"event type\"");
             then.status(201);
         });
 
@@ -195,14 +195,14 @@ mod tests {
 
         // Wait for background worker thread + tokio tasks to deliver requests
         for _ in 0..50 {
-            if mock_1.hits() == 2 && mock_2.hits() == 2 {
+            if mock_1.calls() == 2 && mock_2.calls() == 2 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
 
-        println!("hits: {}", mock_1.hits());
-        mock_1.assert_hits(2);
-        mock_2.assert_hits(2);
+        println!("hits: {}", mock_1.calls());
+        mock_1.assert_calls(2);
+        mock_2.assert_calls(2);
     }
 }

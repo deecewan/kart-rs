@@ -142,7 +142,7 @@ mod tests {
         p.queue("World".into());
 
         for _ in 0..50 {
-            if mock_1.hits() == 1 && mock_2.hits() == 1 {
+            if mock_1.calls() == 1 && mock_2.calls() == 1 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
@@ -173,14 +173,14 @@ mod tests {
         }
 
         for _ in 0..100 {
-            if mock_1.hits() == 100 {
+            if mock_1.calls() == 100 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
 
-        mock_1.assert_hits(100);
+        mock_1.assert_calls(100);
 
-        println!("hits: {}", mock_1.hits());
+        println!("hits: {}", mock_1.calls());
     }
 }

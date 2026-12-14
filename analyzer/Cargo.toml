@@ -9,7 +9,7 @@ name = "generate_intro_references"
 
 [dependencies]
 image = { workspace = true }
-image_hasher = "1.1.2"
+image_hasher = "3.1.1"
 lazy_static = { workspace = true }
 log = { workspace = true }
 rayon = { workspace = true }

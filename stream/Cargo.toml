@@ -11,6 +11,6 @@ dialoguer = { workspace = true }
 image = { workspace = true }
 log = { workspace = true }
 log_err = { workspace = true }
-nokhwa = { version = "0.10", features = ["input-native"] }
+nokhwa = { version = "0.10.11", features = ["input-native"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
